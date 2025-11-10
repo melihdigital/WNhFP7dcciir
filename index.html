@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Challenge Tracker - Track Your Progress</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6b9fff">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6b9fff;
+            --primary-light: #d2e1ff;
+            --secondary: #ff6bb3;
+            --secondary-light: #ffb3e0;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --dark: #4b5563;
+            --light: #f3f4f6;
+            --white: #ffffff;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #e8f0ff;
+            min-height: 100vh;
+            color: var(--dark);
+            transition: var(--transition);
+            position: relative;
+            overflow-x: hidden;
+            font-size: clamp(14px, 2vw, 16px);
+        }
+
+        /* Animated background elements */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(107, 159, 255, 0.15) 0%, rgba(255, 255, 255, 0) 70%);
+            animation: rotate 30s linear infinite;
+            z-index: -1;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 107, 179, 0.15) 0%, rgba(255, 255, 255, 0) 70%);
+            animation: rotate 40s linear infinite reverse;
+            z-index: -1;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: clamp(10px, 2vw, 20px);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: clamp(10px, 2vw, 15px) clamp(15px, 3vw, 20px);
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: var(--shadow);
+            margin-bottom: clamp(15px, 3vw, 20px);
+            backdrop-filter: blur(10px);
+            animation: slideDown 0.5s ease-out;
+            position: relative;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .menu-btn {
+            background: none;
+            border: none;
+            font-size: clamp(20px, 4vw, 24px);
+            color: var(--primary);
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--primary);
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.3s ease-out;
+        }
+
+        .menu-btn:hover::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        .menu-btn:hover {
+            transform: scale(1.1);
+            color: var(--secondary);
+        }
+
+        .logo {
+            font-size: clamp(18px, 5vw, 24px);
+            font-weight: bold;
+            color: var(--primary);
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: clamp(10px, 2vw, 15px);
+        }
+
+        .add-challenge-btn {
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            padding: clamp(8px, 2vw, 10px) clamp(12px, 3vw, 20px);
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+            font-size: clamp(12px, 2.5vw, 14px);
+        }
+
+        .add-challenge-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .add-challenge-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .add-challenge-btn:hover {
+            background: var(--primary-light);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .settings-btn {
+            background: none;
+            border: none;
+            font-size: clamp(20px, 4vw, 24px);
+            color: var(--primary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .settings-btn:hover {
+            transform: rotate(90deg);
+            color: var(--secondary);
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 300px;
+            height: 100vh;
+            background: var(--white);
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .sidebar.active {
+            left: 0;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: var(--primary);
+            color: var(--white);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: var(--white);
+            font-size: 24px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .close-sidebar:hover {
+            transform: rotate(90deg);
+        }
+
+        .sidebar-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--light);
+        }
+
+        .sidebar-tab {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--dark);
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .sidebar-tab::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--primary);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease-out;
+        }
+
+        .sidebar-tab.active::after {
+            transform: scaleX(1);
+        }
+
+        .sidebar-tab.active {
+            background: var(--white);
+            color: var(--primary);
+        }
+
+        .sidebar-content {
+            padding: 20px;
+        }
+
+        .challenge-item {
+            background: var(--light);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .challenge-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .challenge-item:hover::before {
+            left: 100%;
+        }
+
+        .challenge-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.15);
+        }
+
+        .challenge-progress {
+            width: 60px;
+            height: 60px;
+            position: relative;
+        }
+
+        .progress-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: var(--dark);
+            animation: progressPulse 2s infinite;
+        }
+
+        @keyframes progressPulse {
+            0% { box-shadow: 0 0 0 0 rgba(107, 159, 255, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(107, 159, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(107, 159, 255, 0); }
+        }
+
+        .challenge-info {
+            flex: 1;
+        }
+
+        .challenge-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .challenge-days {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .main-content {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: clamp(15px, 3vw, 20px);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.6s ease-out;
+            position: relative;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .challenge-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: clamp(15px, 3vw, 20px);
+        }
+
+        .challenge-title {
+            font-size: clamp(18px, 5vw, 24px);
+            font-weight: bold;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .streak-info {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: clamp(12px, 2.5vw, 14px);
+        }
+
+        .challenge-days-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .day-box {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .day-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .day-box:hover::before {
+            opacity: 1;
+        }
+
+        .day-box.pending {
+            background: var(--light);
+            border: 2px dashed #d1d5db;
+        }
+
+        .day-box.success {
+            background: var(--success);
+            color: var(--white);
+            animation: successPulse 1s;
+        }
+
+        @keyframes successPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .day-box.excuse {
+            background: var(--warning);
+            color: var(--white);
+        }
+
+        .day-box.failed {
+            background: var(--danger);
+            color: var(--white);
+        }
+
+        .day-number {
+            font-weight: bold;
+            font-size: clamp(16px, 3vw, 18px);
+        }
+
+        /* Small month-day label at top-left of each day */
+        .day-label {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            font-size: clamp(9px, 1.5vw, 11px);
+            font-weight: 300;
+            line-height: 1;
+            opacity: 0.85;
+            pointer-events: none;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-content {
+            background: var(--white);
+            border-radius: 15px;
+            padding: clamp(20px, 4vw, 30px);
+            width: 90%;
+            max-width: clamp(300px, 80vw, 500px);
+            box-shadow: var(--shadow);
+            animation: modalOpen 0.4s ease-out;
+        }
+
+        @keyframes modalOpen {
+            from {
+                opacity: 0;
+                transform: translateY(-30px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .completion-message {
+            font-size: clamp(16px, 4vw, 20px);
+            font-weight: 600;
+            color: var(--dark);
+            text-align: center;
+        }
+
+        .modal-title {
+            font-size: clamp(20px, 5vw, 24px);
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--dark);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .close-modal:hover {
+            transform: rotate(90deg);
+            color: var(--danger);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--light);
+            border-radius: 10px;
+            font-size: 16px;
+            transition: var(--transition);
+            background: var(--white);
+            color: var(--dark);
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(107, 159, 255, 0.3);
+        }
+
+        .icon-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            overflow-x: auto;
+            padding: 5px 0;
+            max-height: 120px;
+        }
+
+        .icon-option {
+            width: 50px;
+            height: 50px;
+            border: 2px solid var(--light);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 24px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .icon-option::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(107, 159, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+
+        .icon-option:hover::after {
+            width: 100%;
+            height: 100%;
+        }
+
+        .icon-option:hover {
+            border-color: var(--primary);
+            transform: scale(1.1);
+        }
+
+        .icon-option.selected {
+            background: var(--primary);
+            color: var(--white);
+            border-color: var(--primary);
+            animation: iconSelect 0.3s ease-out;
+        }
+
+        @keyframes iconSelect {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .date-options {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .date-option {
+            flex: 1;
+        }
+
+        .duration-type {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .duration-type-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid var(--light);
+            background: var(--white);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 600;
+        }
+
+        .duration-type-btn.active {
+            background: var(--primary);
+            color: var(--white);
+            border-color: var(--primary);
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-secondary {
+            background: var(--light);
+            color: var(--dark);
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        .settings-modal {
+            max-width: 600px;
+        }
+
+        .settings-section {
+            margin-bottom: 25px;
+        }
+
+        .settings-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .language-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .language-option {
+            padding: 10px 15px;
+            border: 2px solid var(--light);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .language-option:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .language-option.selected {
+            background: var(--primary);
+            color: var(--white);
+            border-color: var(--primary);
+            animation: languageSelect 0.3s ease-out;
+        }
+
+        @keyframes languageSelect {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .data-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .data-btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .data-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .data-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .export-btn {
+            background: var(--success);
+            color: var(--white);
+        }
+
+        .import-btn {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .clear-btn {
+            background: var(--danger);
+            color: var(--white);
+        }
+
+        .data-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        .day-status-card {
+            position: absolute;
+            background: var(--white);
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            padding: 10px;
+            z-index: 1500;
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 120px;
+        }
+
+        .day-status-card.active {
+            display: flex;
+            animation: cardFadeIn 0.2s ease-out;
+        }
+
+        @keyframes cardFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .status-option {
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .status-option:hover {
+            transform: translateX(3px);
+        }
+
+        .status-option.success { color: var(--success); }
+        .status-option.excuse { color: var(--warning); }
+        .status-option.failed { color: var(--danger); }
+        .status-option.reset { color: var(--dark); }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            color: #d1d5db;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .empty-text {
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--dark);
+            color: var(--white);
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 3000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            animation: toastBounce 0.5s ease-out;
+        }
+
+        @keyframes toastBounce {
+            0% { transform: translateX(-50%) translateY(0); }
+            25% { transform: translateX(-50%) translateY(-10px); }
+            50% { transform: translateX(-50%) translateY(0); }
+            75% { transform: translateX(-50%) translateY(-5px); }
+            100% { transform: translateX(-50%) translateY(0); }
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 20px;
+            background-color: var(--light);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        @media (max-width: 768px) {
+            .challenge-days-grid {
+                grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+            }
+            
+            .sidebar {
+                width: 100%;
+                left: -100%;
+            }
+            
+            .date-options {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 850px) {
+            .add-challenge-btn span {
+                display: none;
+            }
+            .add-challenge-btn {
+                padding: 10px 12px;
+            }
+            .streak-info .streak-text {
+                display: none;
+            }
+            /* Start dynamically reducing the create modal around same threshold */
+            .modal-content {
+                max-width: clamp(260px, 80vw, 420px);
+                padding: clamp(16px, 3vw, 24px);
+            }
+            .form-input, .form-select, .form-textarea {
+                padding: 10px;
+                font-size: 14px;
+            }
+            .icon-option {
+                width: 44px;
+                height: 44px;
+                font-size: 22px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .logo {
+                position: static;
+                transform: none;
+            }
+            .header-left {
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <button class="menu-btn" id="menuBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="logo">
+                    <span data-i18n="app-title">Challenge Tracker</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="add-challenge-btn" id="addChallengeBtn">
+                    <i class="fas fa-plus"></i>
+                    <span data-i18n="add-challenge">Add Challenge</span>
+                </button>
+                <button class="settings-btn" id="settingsBtn">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2 data-i18n="my-challenges">My Challenges</h2>
+                <button class="close-sidebar" id="closeSidebar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab active" data-tab="active" data-i18n="active">Active</button>
+                <button class="sidebar-tab" data-tab="completed" data-i18n="completed">Completed</button>
+            </div>
+            <div class="sidebar-content">
+                <div id="activeChallenges"></div>
+                <div id="completedChallenges" style="display: none;"></div>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <div class="challenge-header">
+                <h1 class="challenge-title">
+                    <i class="fas fa-flag-checkered" id="challengeIcon"></i>
+                    <span id="currentChallengeName" data-i18n="select-challenge">Select a Challenge</span>
+                </h1>
+                <div class="streak-info" id="streakInfo" style="display: none;">
+                    <i class="fas fa-fire"></i>
+                    <span id="streakCount">0</span>
+                    <span class="streak-text" data-i18n="day-streak"> Day Streak</span>
+                </div>
+            </div>
+
+            <div id="challengeContent">
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-clipboard-list"></i>
+                    </div>
+                    <div class="empty-text" data-i18n="no-challenge-selected">No challenge selected. Create a new challenge or select an existing one.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Challenge Modal -->
+    <div class="modal" id="addChallengeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" data-i18n="create-new-challenge">Create New Challenge</h2>
+                <button class="close-modal" id="closeAddModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="challengeForm">
+                <div class="form-group">
+                    <label class="form-label" for="challengeName" data-i18n="challenge-name">Challenge Name</label>
+                    <input type="text" class="form-input" id="challengeName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-i18n="select-icon">Select Icon</label>
+                    <div class="icon-selector">
+                        <div class="icon-option selected" data-icon="fa-dumbbell">
+                            <i class="fas fa-dumbbell"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-book">
+                            <i class="fas fa-book"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-code">
+                            <i class="fas fa-code"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-palette">
+                            <i class="fas fa-palette"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-music">
+                            <i class="fas fa-music"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-heart">
+                            <i class="fas fa-heart"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-running">
+                            <i class="fas fa-running"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-brain">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-apple-alt">
+                            <i class="fas fa-apple-alt"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-bicycle">
+                            <i class="fas fa-bicycle"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-camera">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-coffee">
+                            <i class="fas fa-coffee"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-dog">
+                            <i class="fas fa-dog"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-drum">
+                            <i class="fas fa-drum"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-gamepad">
+                            <i class="fas fa-gamepad"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-guitar">
+                            <i class="fas fa-guitar"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-hiking">
+                            <i class="fas fa-hiking"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-leaf">
+                            <i class="fas fa-leaf"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-microscope">
+                            <i class="fas fa-microscope"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-mountain">
+                            <i class="fas fa-mountain"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-paint-brush">
+                            <i class="fas fa-paint-brush"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-pen">
+                            <i class="fas fa-pen"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-rocket">
+                            <i class="fas fa-rocket"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-seedling">
+                            <i class="fas fa-seedling"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-skating">
+                            <i class="fas fa-skating"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-skiing">
+                            <i class="fas fa-skiing"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-swimmer">
+                            <i class="fas fa-swimmer"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-theater-masks">
+                            <i class="fas fa-theater-masks"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-tree">
+                            <i class="fas fa-tree"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-volleyball-ball">
+                            <i class="fas fa-volleyball-ball"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-weight">
+                            <i class="fas fa-weight"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-wine-glass">
+                            <i class="fas fa-wine-glass"></i>
+                        </div>
+                        <div class="icon-option" data-icon="fa-yoga">
+                            <i class="fas fa-yoga"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-i18n="start-date">Start Date</label>
+                    <div class="date-options">
+                        <div class="date-option">
+                            <input type="date" class="form-input" id="startDate" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="duration-type">
+                        <button type="button" class="duration-type-btn active" data-type="days" data-i18n="duration">Duration</button>
+                        <button type="button" class="duration-type-btn" data-type="enddate" data-i18n="end-date">End Date</button>
+                    </div>
+                    <div class="date-options" id="durationOptions">
+                        <div class="date-option">
+                            <input type="number" class="form-input" id="durationDays" min="1" placeholder="Number of days" required>
+                        </div>
+                    </div>
+                    <div class="date-options" id="endDateOptions" style="display: none;">
+                        <div class="date-option">
+                            <input type="date" class="form-input" id="endDate" min="">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-buttons">
+                    <button type="button" class="btn btn-secondary" id="cancelAddChallenge" data-i18n="cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="create">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content settings-modal">
+            <div class="modal-header">
+                <h2 class="modal-title" data-i18n="settings">Settings</h2>
+                <button class="close-modal" id="closeSettingsModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="settings-section">
+                <h3 class="settings-title" data-i18n="language">Language</h3>
+                <div class="language-options">
+                    <div class="language-option selected" data-lang="en">English</div>
+                    <div class="language-option" data-lang="fr">Français</div>
+                    <div class="language-option" data-lang="de">Deutsch</div>
+                    <div class="language-option" data-lang="es">Español</div>
+                    <div class="language-option" data-lang="pt">Português</div>
+                    <div class="language-option" data-lang="it">Italiano</div>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3 class="settings-title" data-i18n="data-management">Data Management</h3>
+                <div class="data-actions">
+                    <button class="data-btn export-btn" id="exportData">
+                        <i class="fas fa-download"></i>
+                        <span data-i18n="export">Export</span>
+                    </button>
+                    <button class="data-btn import-btn" id="importData">
+                        <i class="fas fa-upload"></i>
+                        <span data-i18n="import">Import</span>
+                    </button>
+                    <button class="data-btn clear-btn" id="clearData">
+                        <i class="fas fa-trash"></i>
+                        <span data-i18n="clear-all">Clear All</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Day Status Card -->
+    <div class="day-status-card" id="dayStatusCard">
+        <div class="status-option success" data-status="success">
+            <i class="fas fa-check-circle"></i> <span data-i18n="status-success">Completed</span>
+        </div>
+        <div class="status-option excuse" data-status="excuse">
+            <i class="fas fa-exclamation-circle"></i> <span data-i18n="status-excuse">Excuse</span>
+        </div>
+        <div class="status-option failed" data-status="failed">
+            <i class="fas fa-times-circle"></i> <span data-i18n="status-failed">Failed</span>
+        </div>
+        <div class="status-option reset" data-status="pending">
+            <i class="fas fa-undo"></i> <span data-i18n="status-reset">Reset</span>
+        </div>
+    </div>
+
+    <!-- Hidden file input for import -->
+    <input type="file" id="importFileInput" style="display: none;" accept=".json">
+
+    <!-- Completion Modal -->
+    <div class="modal" id="completionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" data-i18n="congrats">Congratulations!</h2>
+                <button class="close-modal" id="closeCompletionModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="completion-message" data-i18n="challenge-completed">Awesome! You completed your challenge — proud of your consistency! 🎉</div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // App State
+        let challenges = [];
+        let currentChallengeId = null;
+        let selectedIcon = 'fa-dumbbell';
+        let currentDayIndex = null;
+        let appLanguage = 'en';
+        let durationType = 'days';
+
+        // DOM Elements
+        const menuBtn = document.getElementById('menuBtn');
+        const sidebar = document.getElementById('sidebar');
+        const closeSidebar = document.getElementById('closeSidebar');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const addChallengeBtn = document.getElementById('addChallengeBtn');
+        const addChallengeModal = document.getElementById('addChallengeModal');
+        const closeAddModal = document.getElementById('closeAddModal');
+        const cancelAddChallenge = document.getElementById('cancelAddChallenge');
+        const challengeForm = document.getElementById('challengeForm');
+        const settingsModal = document.getElementById('settingsModal');
+        const closeSettingsModal = document.getElementById('closeSettingsModal');
+        const dayStatusCard = document.getElementById('dayStatusCard');
+        const toast = document.getElementById('toast');
+        const exportDataBtn = document.getElementById('exportData');
+        const importDataBtn = document.getElementById('importData');
+        const clearDataBtn = document.getElementById('clearData');
+        const importFileInput = document.getElementById('importFileInput');
+        const durationTypeBtns = document.querySelectorAll('.duration-type-btn');
+        const durationOptions = document.getElementById('durationOptions');
+        const endDateOptions = document.getElementById('endDateOptions');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const durationDaysInput = document.getElementById('durationDays');
+        const streakInfo = document.getElementById('streakInfo');
+        const streakCount = document.getElementById('streakCount');
+        const challengeIcon = document.getElementById('challengeIcon');
+        const completionModal = document.getElementById('completionModal');
+        const closeCompletionModal = document.getElementById('closeCompletionModal');
+
+        // Translations
+        const translations = {
+            en: {
+                'app-title': 'Challenge Tracker',
+                'my-challenges': 'My Challenges',
+                'active': 'Active',
+                'completed': 'Completed',
+                'select-challenge': 'Select a Challenge',
+                'add-challenge': 'Add Challenge',
+                'no-challenge-selected': 'No challenge selected. Create a new challenge or select an existing one.',
+                'create-new-challenge': 'Create New Challenge',
+                'challenge-name': 'Challenge Name',
+                'select-icon': 'Select Icon',
+                'start-date': 'Start Date',
+                'end-date': 'End Date',
+                'duration': 'Duration',
+                'cancel': 'Cancel',
+                'create': 'Create',
+                'settings': 'Settings',
+                'language': 'Language',
+                'data-management': 'Data Management',
+                'export': 'Export',
+                'import': 'Import',
+                'clear-all': 'Clear All',
+                'day-status': 'Day Status',
+                'status-success': 'Completed',
+                'status-excuse': 'Excuse',
+                'status-failed': 'Failed',
+                'status-reset': 'Reset',
+                'days': 'days',
+                'day': 'Day',
+                'challenge-created': 'Challenge created successfully!',
+                'challenge-updated': 'Challenge updated successfully!',
+                'challenge-completed': 'Awesome! You completed your challenge — proud of your consistency! 🎉',
+                'data-exported': 'Data exported successfully!',
+                'data-imported': 'Data imported successfully!',
+                'data-cleared': 'All data cleared successfully!',
+                'confirm-clear': 'Are you sure you want to clear all data? This action cannot be undone.',
+                'no-active-challenges': 'No active challenges',
+                'no-completed-challenges': 'No completed challenges',
+                'congrats': 'Congratulations!',
+                'day-streak': 'Day Streak',
+                'number-of-days': 'Number of days'
+            },
+            fr: {
+                'app-title': 'Challenge Tracker',
+                'my-challenges': 'Mes défis',
+                'active': 'Actifs',
+                'completed': 'Terminés',
+                'select-challenge': 'Sélectionnez un défi',
+                'add-challenge': 'Ajouter un défi',
+                'no-challenge-selected': "Aucun défi sélectionné. Créez un nouveau défi ou sélectionnez-en un existant.",
+                'create-new-challenge': 'Créer un nouveau défi',
+                'challenge-name': 'Nom du défi',
+                'select-icon': 'Choisir une icône',
+                'start-date': 'Date de début',
+                'end-date': 'Date de fin',
+                'duration': 'Durée',
+                'cancel': 'Annuler',
+                'create': 'Créer',
+                'settings': 'Paramètres',
+                'language': 'Langue',
+                'data-management': 'Gestion des données',
+                'export': 'Exporter',
+                'import': 'Importer',
+                'clear-all': 'Tout effacer',
+                'day-status': 'Statut du jour',
+                'status-success': 'Réussi',
+                'status-excuse': 'Excusé',
+                'status-failed': 'Échoué',
+                'status-reset': 'Réinitialiser',
+                'days': 'jours',
+                'day': 'Jour',
+                'challenge-created': 'Défi créé avec succès !',
+                'challenge-updated': 'Défi mis à jour avec succès !',
+                'challenge-completed': 'Bravo ! Défi terminé — fier de ta régularité ! 🎉',
+                'data-exported': 'Données exportées avec succès !',
+                'data-imported': 'Données importées avec succès !',
+                'data-cleared': 'Toutes les données ont été effacées !',
+                'confirm-clear': 'Voulez-vous vraiment tout effacer ? Cette action est irréversible.',
+                'no-active-challenges': 'Aucun défi actif',
+                'no-completed-challenges': 'Aucun défi terminé',
+                'congrats': 'Félicitations !',
+                'day-streak': 'Jours de série',
+                'number-of-days': 'Nombre de jours'
+            },
+            de: {
+                'app-title': 'Challenge Tracker',
+                'my-challenges': 'Meine Herausforderungen',
+                'active': 'Aktiv',
+                'completed': 'Abgeschlossen',
+                'select-challenge': 'Wähle eine Herausforderung',
+                'add-challenge': 'Herausforderung hinzufügen',
+                'no-challenge-selected': 'Keine Herausforderung ausgewählt. Erstelle eine neue oder wähle eine vorhandene.',
+                'create-new-challenge': 'Neue Herausforderung erstellen',
+                'challenge-name': 'Name der Herausforderung',
+                'select-icon': 'Symbol auswählen',
+                'start-date': 'Startdatum',
+                'end-date': 'Enddatum',
+                'duration': 'Dauer',
+                'cancel': 'Abbrechen',
+                'create': 'Erstellen',
+                'settings': 'Einstellungen',
+                'language': 'Sprache',
+                'data-management': 'Datenverwaltung',
+                'export': 'Exportieren',
+                'import': 'Importieren',
+                'clear-all': 'Alles löschen',
+                'day-status': 'Tagesstatus',
+                'status-success': 'Erfolgreich',
+                'status-excuse': 'Entschuldigt',
+                'status-failed': 'Fehlgeschlagen',
+                'status-reset': 'Zurücksetzen',
+                'days': 'Tage',
+                'day': 'Tag',
+                'challenge-created': 'Herausforderung erfolgreich erstellt!',
+                'challenge-updated': 'Herausforderung erfolgreich aktualisiert!',
+                'challenge-completed': 'Super! Du hast deine Herausforderung abgeschlossen — stark durchgezogen! 🎉',
+                'data-exported': 'Daten erfolgreich exportiert!',
+                'data-imported': 'Daten erfolgreich importiert!',
+                'data-cleared': 'Alle Daten erfolgreich gelöscht!',
+                'confirm-clear': 'Bist du sicher, dass du alle Daten löschen möchtest? Dies kann nicht rückgängig gemacht werden.',
+                'no-active-challenges': 'Keine aktiven Herausforderungen',
+                'no-completed-challenges': 'Keine abgeschlossenen Herausforderungen',
+                'congrats': 'Glückwunsch!',
+                'day-streak': 'Tage Serie',
+                'number-of-days': 'Anzahl der Tage'
+            },
+            es: {
+                'app-title': 'Challenge Tracker',
+                'my-challenges': 'Mis desafíos',
+                'active': 'Activos',
+                'completed': 'Completados',
+                'select-challenge': 'Selecciona un desafío',
+                'add-challenge': 'Agregar desafío',
+                'no-challenge-selected': 'No hay desafío seleccionado. Crea uno nuevo o elige uno existente.',
+                'create-new-challenge': 'Crear nuevo desafío',
+                'challenge-name': 'Nombre del desafío',
+                'select-icon': 'Seleccionar ícono',
+                'start-date': 'Fecha de inicio',
+                'end-date': 'Fecha de fin',
+                'duration': 'Duración',
+                'cancel': 'Cancelar',
+                'create': 'Crear',
+                'settings': 'Configuración',
+                'language': 'Idioma',
+                'data-management': 'Gestión de datos',
+                'export': 'Exportar',
+                'import': 'Importar',
+                'clear-all': 'Borrar todo',
+                'day-status': 'Estado del día',
+                'status-success': 'Completado',
+                'status-excuse': 'Justificado',
+                'status-failed': 'Fallido',
+                'status-reset': 'Reiniciar',
+                'days': 'días',
+                'day': 'Día',
+                'challenge-created': '¡Desafío creado con éxito!',
+                'challenge-updated': '¡Desafío actualizado con éxito!',
+                'challenge-completed': '¡Genial! Terminaste tu desafío — ¡orgulloso de tu constancia! 🎉',
+                'data-exported': '¡Datos exportados con éxito!',
+                'data-imported': '¡Datos importados con éxito!',
+                'data-cleared': '¡Todos los datos se han borrado con éxito!',
+                'confirm-clear': '¿Seguro que quieres borrar todos los datos? Esta acción no se puede deshacer.',
+                'no-active-challenges': 'No hay desafíos activos',
+                'no-completed-challenges': 'No hay desafíos completados',
+                'congrats': '¡Felicidades!',
+                'day-streak': 'Racha de días',
+                'number-of-days': 'Número de días'
+            },
+            pt: {
+                'app-title': 'Challenge Tracker',
+                'my-challenges': 'Meus desafios',
+                'active': 'Ativos',
+                'completed': 'Concluídos',
+                'select-challenge': 'Selecione um desafio',
+                'add-challenge': 'Adicionar desafio',
+                'no-challenge-selected': 'Nenhum desafio selecionado. Crie um novo ou selecione um existente.',
+                'create-new-challenge': 'Criar novo desafio',
+                'challenge-name': 'Nome do desafio',
+                'select-icon': 'Selecionar ícone',
+                'start-date': 'Data de início',
+                'end-date': 'Data de término',
+                'duration': 'Duração',
+                'cancel': 'Cancelar',
+                'create': 'Criar',
+                'settings': 'Configurações',
+                'language': 'Idioma',
+                'data-management': 'Gerenciamento de dados',
+                'export': 'Exportar',
+                'import': 'Importar',
+                'clear-all': 'Limpar tudo',
+                'day-status': 'Status do dia',
+                'status-success': 'Concluído',
+                'status-excuse': 'Justificado',
+                'status-failed': 'Falhou',
+                'status-reset': 'Redefinir',
+                'days': 'dias',
+                'day': 'Dia',
+                'challenge-created': 'Desafio criado com sucesso!',
+                'challenge-updated': 'Desafio atualizado com sucesso!',
+                'challenge-completed': 'Mandou bem! Você concluiu seu desafio — orgulho da sua constância! 🎉',
+                'data-exported': 'Dados exportados com sucesso!',
+                'data-imported': 'Dados importados com sucesso!',
+                'data-cleared': 'Todos os dados foram limpos com sucesso!',
+                'confirm-clear': 'Tem certeza que deseja limpar todos os dados? Esta ação não pode ser desfeita.',
+                'no-active-challenges': 'Nenhum desafio ativo',
+                'no-completed-challenges': 'Nenhum desafio concluído',
+                'congrats': 'Parabéns!',
+                'day-streak': 'Sequência de dias',
+                'number-of-days': 'Número de dias'
+            },
+            it: {
+                'app-title': 'Challenge Tracker',
+                'my-challenges': 'Le mie sfide',
+                'active': 'Attive',
+                'completed': 'Completate',
+                'select-challenge': 'Seleziona una sfida',
+                'add-challenge': 'Aggiungi sfida',
+                'no-challenge-selected': 'Nessuna sfida selezionata. Crea una nuova sfida o selezionane una esistente.',
+                'create-new-challenge': 'Crea nuova sfida',
+                'challenge-name': 'Nome della sfida',
+                'select-icon': 'Seleziona icona',
+                'start-date': 'Data di inizio',
+                'end-date': 'Data di fine',
+                'duration': 'Durata',
+                'cancel': 'Annulla',
+                'create': 'Crea',
+                'settings': 'Impostazioni',
+                'language': 'Lingua',
+                'data-management': 'Gestione dati',
+                'export': 'Esporta',
+                'import': 'Importa',
+                'clear-all': 'Cancella tutto',
+                'day-status': 'Stato del giorno',
+                'status-success': 'Completato',
+                'status-excuse': 'Giustificato',
+                'status-failed': 'Fallito',
+                'status-reset': 'Reimposta',
+                'days': 'giorni',
+                'day': 'Giorno',
+                'challenge-created': 'Sfida creata con successo!',
+                'challenge-updated': 'Sfida aggiornata con successo!',
+                'challenge-completed': 'Fantastico! Hai completato la tua sfida — orgoglioso della tua costanza! 🎉',
+                'data-exported': 'Dati esportati con successo!',
+                'data-imported': 'Dati importati con successo!',
+                'data-cleared': 'Tutti i dati sono stati cancellati con successo!',
+                'confirm-clear': 'Sei sicuro di voler cancellare tutti i dati? Questa azione non può essere annullata.',
+                'no-active-challenges': 'Nessuna sfida attiva',
+                'no-completed-challenges': 'Nessuna sfida completata',
+                'congrats': 'Congratulazioni!',
+                'day-streak': 'Serie di giorni',
+                'number-of-days': 'Numero di giorni'
+            }
+        };
+
+        // Initialize app
+        function init() {
+            loadFromLocalStorage();
+            renderSidebarChallenges();
+            setupEventListeners();
+            applyLanguage();
+            sortLanguageOptions();
+            
+            // If there's a current challenge, render it
+            if (currentChallengeId) {
+                const challenge = challenges.find(c => c.id === currentChallengeId);
+                if (challenge) {
+                    selectChallenge(currentChallengeId);
+                }
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Sidebar
+            menuBtn.addEventListener('click', () => {
+                sidebar.classList.add('active');
+            });
+
+            closeSidebar.addEventListener('click', () => {
+                sidebar.classList.remove('active');
+            });
+
+            // Sidebar tabs
+            document.querySelectorAll('.sidebar-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    const tabType = tab.getAttribute('data-tab');
+                    document.getElementById('activeChallenges').style.display = tabType === 'active' ? 'block' : 'none';
+                    document.getElementById('completedChallenges').style.display = tabType === 'completed' ? 'block' : 'none';
+                });
+            });
+
+            // Add challenge
+            addChallengeBtn.addEventListener('click', () => {
+                addChallengeModal.classList.add('active');
+            });
+
+            closeAddModal.addEventListener('click', () => {
+                addChallengeModal.classList.remove('active');
+                resetChallengeForm();
+            });
+
+            cancelAddChallenge.addEventListener('click', () => {
+                addChallengeModal.classList.remove('active');
+                resetChallengeForm();
+            });
+
+            // Icon selection
+            document.querySelectorAll('.icon-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    document.querySelectorAll('.icon-option').forEach(o => o.classList.remove('selected'));
+                    option.classList.add('selected');
+                    selectedIcon = option.getAttribute('data-icon');
+                });
+            });
+
+            // Duration type selection
+            durationTypeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    durationTypeBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    durationType = btn.getAttribute('data-type');
+                    
+                    if (durationType === 'days') {
+                        durationOptions.style.display = 'flex';
+                        endDateOptions.style.display = 'none';
+                        // Toggle required flags appropriately
+                        if (durationDaysInput) durationDaysInput.required = true;
+                        if (endDateInput) {
+                            endDateInput.required = false;
+                            endDateInput.value = '';
+                        }
+                    } else {
+                        durationOptions.style.display = 'none';
+                        endDateOptions.style.display = 'flex';
+                        // Toggle required flags appropriately
+                        if (durationDaysInput) {
+                            durationDaysInput.required = false;
+                            durationDaysInput.value = '';
+                        }
+                        if (endDateInput) endDateInput.required = true;
+                    }
+                });
+            });
+
+            // Start date change
+            startDateInput.addEventListener('change', () => {
+                endDateInput.min = startDateInput.value;
+            });
+
+            // Challenge form submission
+            challengeForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                createChallenge();
+            });
+
+            // Settings
+            settingsBtn.addEventListener('click', () => {
+                settingsModal.classList.add('active');
+                sortLanguageOptions();
+            });
+
+            closeSettingsModal.addEventListener('click', () => {
+                settingsModal.classList.remove('active');
+            });
+
+            // Close completion modal
+            if (closeCompletionModal) {
+                closeCompletionModal.addEventListener('click', () => {
+                    completionModal.classList.remove('active');
+                });
+            }
+
+            // Language selection
+            document.querySelectorAll('.language-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    document.querySelectorAll('.language-option').forEach(o => o.classList.remove('selected'));
+                    option.classList.add('selected');
+                    appLanguage = option.getAttribute('data-lang');
+                    applyLanguage();
+                    saveToLocalStorage();
+                    
+                    // FIX: Re-render the current challenge after language change
+                    if (currentChallengeId) {
+                        const challenge = challenges.find(c => c.id === currentChallengeId);
+                        if (challenge) {
+                            document.getElementById('currentChallengeName').textContent = challenge.name;
+                            challengeIcon.className = `fas ${challenge.icon}`;
+                            renderChallenge(challenge);
+                        }
+                    }
+
+                    // Re-render sidebar lists to update localized "days" text
+                    renderSidebarChallenges();
+                });
+            });
+
+            // Data management
+            exportDataBtn.addEventListener('click', exportData);
+            importDataBtn.addEventListener('click', () => {
+                importFileInput.click();
+            });
+            importFileInput.addEventListener('change', importData);
+            clearDataBtn.addEventListener('click', clearAllData);
+
+            // Status options
+            document.querySelectorAll('.status-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    const status = option.getAttribute('data-status');
+                    updateDayStatus(currentDayIndex, status);
+                    dayStatusCard.classList.remove('active');
+                });
+            });
+
+            // Close modals when clicking outside
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('active');
+                        if (modal === addChallengeModal) {
+                            resetChallengeForm();
+                        }
+                    }
+                });
+            });
+
+            // Close day status card when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!dayStatusCard.contains(e.target) && !e.target.closest('.day-box')) {
+                    dayStatusCard.classList.remove('active');
+                }
+            });
+        }
+
+        // Create a new challenge
+        function createChallenge() {
+            const name = document.getElementById('challengeName').value;
+            const startDate = document.getElementById('startDate').value;
+            
+            let durationDays;
+            if (durationType === 'days') {
+                durationDays = parseInt(document.getElementById('durationDays').value);
+            } else {
+                const endDate = document.getElementById('endDate').value;
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                const diffTime = Math.abs(end - start);
+                durationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+            }
+
+            const newChallenge = {
+                id: Date.now().toString(),
+                name,
+                icon: selectedIcon,
+                startDate,
+                durationDays,
+                days: Array(durationDays).fill().map((_, i) => ({
+                    day: i + 1,
+                    status: 'pending',
+                    date: new Date(new Date(startDate).getTime() + i * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+                })),
+                completed: false
+            };
+
+            challenges.push(newChallenge);
+            saveToLocalStorage();
+            renderSidebarChallenges();
+            addChallengeModal.classList.remove('active');
+            resetChallengeForm();
+            showToast(translations[appLanguage]['challenge-created']);
+            
+            // Automatically select the new challenge
+            selectChallenge(newChallenge.id);
+        }
+
+        // Select a challenge
+        function selectChallenge(challengeId) {
+            currentChallengeId = challengeId;
+            const challenge = challenges.find(c => c.id === challengeId);
+            
+            if (challenge) {
+                document.getElementById('currentChallengeName').textContent = challenge.name;
+                challengeIcon.className = `fas ${challenge.icon}`;
+                renderChallenge(challenge);
+                sidebar.classList.remove('active');
+            }
+        }
+
+        // Calculate streak
+        function calculateStreak(challenge) {
+            let streak = 0;
+            // Find the last day that was actually touched
+            let lastFilledIndex = -1;
+            for (let i = challenge.days.length - 1; i >= 0; i--) {
+                if (challenge.days[i].status !== 'pending') {
+                    lastFilledIndex = i;
+                    break;
+                }
+            }
+            // If no days are filled, streak is 0
+            if (lastFilledIndex === -1) {
+                return 0;
+            }
+            // Count back from the last filled day
+            for (let i = lastFilledIndex; i >= 0; i--) {
+                if (challenge.days[i].status === 'success') {
+                    streak++;
+                } else {
+                    break; // Streak is broken
+                }
+            }
+            return streak;
+        }
+
+        // Render challenge details
+        // Language -> locale mapping for date formatting and native pickers
+        function getLanguageCode() {
+            const map = { en: 'en-US', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-BR', it: 'it-IT' };
+            return map[appLanguage] || 'en-US';
+        }
+
+        function formatMonthDay(dateStr) {
+            try {
+                const d = new Date(dateStr);
+                if (isNaN(d.getTime())) return '';
+                const locale = getLanguageCode();
+                // Use Intl to honor locale-specific order and punctuation
+                return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(d);
+            } catch (_) { return ''; }
+        }
+
+        function renderChallenge(challenge) {
+            const challengeContent = document.getElementById('challengeContent');
+            
+            const completedDays = challenge.days.filter(day => day.status === 'success').length;
+            const totalDays = challenge.days.length;
+            const progressPercentage = Math.round((completedDays / totalDays) * 100);
+            
+            const streak = calculateStreak(challenge);
+            streakInfo.style.display = 'flex';
+            streakCount.textContent = streak;
+            
+            challengeContent.innerHTML = `
+                <div class="challenge-info">
+                    <div class="challenge-progress-info">
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" style="width: ${progressPercentage}%"></div>
+                        </div>
+                        <div class="progress-text">${completedDays}/${totalDays} ${translations[appLanguage]['days']} (${progressPercentage}%)</div>
+                    </div>
+                </div>
+                <div class="challenge-days-grid">
+                    ${challenge.days.map((day, index) => `
+                        <div class="day-box ${day.status}" data-day="${index}">
+                            <div class="day-label">${formatMonthDay(day.date)}</div>
+                            <div class="day-number">${day.day}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            // Add event listeners to day boxes
+            document.querySelectorAll('.day-box').forEach(box => {
+                box.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const dayIndex = parseInt(box.getAttribute('data-day'));
+                    openDayStatusCard(dayIndex, box);
+                });
+            });
+        }
+
+        // Get day status text
+        function getDayStatusText(status) {
+            switch(status) {
+                case 'success': return translations[appLanguage]['completed'];
+                case 'excuse': return translations[appLanguage]['excuse'];
+                case 'failed': return translations[appLanguage]['failed'];
+                default: return '';
+            }
+        }
+
+        // Open day status card
+        function openDayStatusCard(dayIndex, dayBoxElement) {
+            currentDayIndex = dayIndex;
+            const rect = dayBoxElement.getBoundingClientRect();
+            const cardWidth = 150; // Approximate width of the status card
+            const cardHeight = 180; // Approximate height of the status card
+            
+            // Calculate initial position (right side of the day box)
+            let top = rect.top + window.scrollY;
+            let left = rect.right + 10;
+
+            // FIX: Improved positioning logic to keep the card within screen bounds
+            // Check if card goes off the right edge
+            if (left + cardWidth > window.innerWidth) {
+                // Position on the left side instead
+                left = rect.left - cardWidth - 10;
+            }
+            
+            // Check if card goes off the left edge (in case it's positioned on the left)
+            if (left < 0) {
+                // Position on the right side but adjust to fit
+                left = window.innerWidth - cardWidth - 10;
+            }
+            
+            // Check if card goes off the bottom edge
+            if (top + cardHeight > window.innerHeight + window.scrollY) {
+                // Position above the day box instead
+                top = rect.top + window.scrollY - cardHeight - 10;
+            }
+            
+            // Check if card goes off the top edge (in case it's positioned above)
+            if (top < window.scrollY) {
+                // Position below the day box but adjust to fit
+                top = window.scrollY + 10;
+            }
+
+            dayStatusCard.style.top = `${top}px`;
+            dayStatusCard.style.left = `${left}px`;
+            dayStatusCard.classList.add('active');
+        }
+
+        // Update day status
+        function updateDayStatus(dayIndex, status) {
+            if (currentChallengeId) {
+                const challenge = challenges.find(c => c.id === currentChallengeId);
+                if (challenge) {
+                    const wasCompleted = !!challenge.completed;
+                    challenge.days[dayIndex].status = status;
+                    
+                    // Check if all days are filled to mark as completed
+                    const hasAllDaysFilled = challenge.days.every(day => day.status !== 'pending');
+                    challenge.completed = hasAllDaysFilled;
+                    
+                    saveToLocalStorage();
+                    
+                    // FIX: Ensure the challenge name and icon are preserved after updating day status
+                    document.getElementById('currentChallengeName').textContent = challenge.name;
+                    challengeIcon.className = `fas ${challenge.icon}`;
+                    
+                    renderChallenge(challenge);
+                    renderSidebarChallenges();
+                    showToast(translations[appLanguage]['challenge-updated']);
+
+                    // If newly completed, show completion modal (not toast)
+                    if (!wasCompleted && hasAllDaysFilled) {
+                        if (completionModal) completionModal.classList.add('active');
+                    }
+                }
+            }
+        }
+
+        // Render sidebar challenges
+        function renderSidebarChallenges() {
+            const activeChallenges = challenges.filter(c => !c.completed);
+            const completedChallenges = challenges.filter(c => c.completed);
+            
+            const activeContainer = document.getElementById('activeChallenges');
+            const completedContainer = document.getElementById('completedChallenges');
+            
+            if (activeChallenges.length === 0) {
+                activeContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-text" data-i18n="no-active-challenges">No active challenges</div>
+                    </div>
+                `;
+            } else {
+                activeContainer.innerHTML = activeChallenges.map(challenge => {
+                    const statusCounts = {
+                        success: challenge.days.filter(d => d.status === 'success').length,
+                        excuse: challenge.days.filter(d => d.status === 'excuse').length,
+                        failed: challenge.days.filter(d => d.status === 'failed').length,
+                    };
+                    const totalDays = challenge.days.length;
+                    const successAngle = (statusCounts.success / totalDays) * 360;
+                    const excuseAngle = (statusCounts.excuse / totalDays) * 360;
+                    const failedAngle = (statusCounts.failed / totalDays) * 360;
+                    
+                    let gradientStops = [];
+                    let currentAngle = 0;
+                    if (statusCounts.success > 0) {
+                        gradientStops.push(`var(--success) ${currentAngle}deg ${currentAngle + successAngle}deg`);
+                        currentAngle += successAngle;
+                    }
+                    if (statusCounts.excuse > 0) {
+                        gradientStops.push(`var(--warning) ${currentAngle}deg ${currentAngle + excuseAngle}deg`);
+                        currentAngle += excuseAngle;
+                    }
+                    if (statusCounts.failed > 0) {
+                        gradientStops.push(`var(--danger) ${currentAngle}deg ${currentAngle + failedAngle}deg`);
+                    }
+                    if (currentAngle < 360) {
+                        gradientStops.push(`var(--primary-light) ${currentAngle}deg 360deg`);
+                    }
+                    
+                    const overallProgress = Math.round((statusCounts.success / totalDays) * 100);
+
+                    return `
+                        <div class="challenge-item" data-id="${challenge.id}">
+                            <div class="challenge-progress">
+                                <div class="progress-circle" style="background: conic-gradient(${gradientStops.join(', ')})">
+                                    ${overallProgress}%
+                                </div>
+                            </div>
+                            <div class="challenge-info">
+                                <div class="challenge-name">
+                                    <i class="fas ${challenge.icon}"></i> ${challenge.name}
+                                </div>
+                                <div class="challenge-days">${statusCounts.success}/${totalDays} ${translations[appLanguage]['days']}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            if (completedChallenges.length === 0) {
+                completedContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-text" data-i18n="no-completed-challenges">No completed challenges</div>
+                    </div>
+                `;
+            } else {
+                completedContainer.innerHTML = completedChallenges.map(challenge => {
+                    const statusCounts = {
+                        success: challenge.days.filter(d => d.status === 'success').length,
+                        excuse: challenge.days.filter(d => d.status === 'excuse').length,
+                        failed: challenge.days.filter(d => d.status === 'failed').length,
+                    };
+                    const totalDays = challenge.days.length;
+                    const successAngle = (statusCounts.success / totalDays) * 360;
+                    const excuseAngle = (statusCounts.excuse / totalDays) * 360;
+                    const failedAngle = (statusCounts.failed / totalDays) * 360;
+                    
+                    let gradientStops = [];
+                    let currentAngle = 0;
+                    if (statusCounts.success > 0) {
+                        gradientStops.push(`var(--success) ${currentAngle}deg ${currentAngle + successAngle}deg`);
+                        currentAngle += successAngle;
+                    }
+                    if (statusCounts.excuse > 0) {
+                        gradientStops.push(`var(--warning) ${currentAngle}deg ${currentAngle + excuseAngle}deg`);
+                        currentAngle += excuseAngle;
+                    }
+                    if (statusCounts.failed > 0) {
+                        gradientStops.push(`var(--danger) ${currentAngle}deg ${currentAngle + failedAngle}deg`);
+                    }
+                    if (currentAngle < 360) {
+                        gradientStops.push(`var(--primary-light) ${currentAngle}deg 360deg`);
+                    }
+
+                    const overallProgress = Math.round((statusCounts.success / totalDays) * 100);
+
+                    return `
+                        <div class="challenge-item" data-id="${challenge.id}">
+                            <div class="challenge-progress">
+                                <div class="progress-circle" style="background: conic-gradient(${gradientStops.join(', ')})">
+                                    ${overallProgress}%
+                                </div>
+                            </div>
+                            <div class="challenge-info">
+                                <div class="challenge-name">
+                                    <i class="fas ${challenge.icon}"></i> ${challenge.name}
+                                </div>
+                                <div class="challenge-days">${statusCounts.success}/${totalDays} ${translations[appLanguage]['days']}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            // Add click event to challenge items
+            document.querySelectorAll('.challenge-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const challengeId = item.getAttribute('data-id');
+                    selectChallenge(challengeId);
+                });
+            });
+            
+            // Apply language to dynamically created elements
+            applyLanguage();
+        }
+
+        // Reset challenge form
+        function resetChallengeForm() {
+            challengeForm.reset();
+            document.querySelectorAll('.icon-option').forEach(o => o.classList.remove('selected'));
+            document.querySelector('.icon-option').classList.add('selected');
+            selectedIcon = 'fa-dumbbell';
+            durationType = 'days';
+            durationTypeBtns.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-type') === 'days') {
+                    btn.classList.add('active');
+                }
+            });
+            durationOptions.style.display = 'flex';
+            endDateOptions.style.display = 'none';
+            // Restore required flags
+            if (durationDaysInput) durationDaysInput.required = true;
+            if (endDateInput) endDateInput.required = false;
+        }
+
+        // Export data
+        function exportData() {
+            const dataStr = JSON.stringify({
+                challenges,
+                appLanguage
+            });
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `challenge-tracker-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showToast(translations[appLanguage]['data-exported']);
+        }
+
+        // Import data
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const importedData = JSON.parse(event.target.result);
+                    
+                    if (importedData.challenges) {
+                        challenges = importedData.challenges;
+                    }
+                    
+                    if (importedData.appLanguage) {
+                        appLanguage = importedData.appLanguage;
+                        document.querySelectorAll('.language-option').forEach(o => o.classList.remove('selected'));
+                        document.querySelector(`.language-option[data-lang="${appLanguage}"]`).classList.add('selected');
+                    }
+                    
+                    saveToLocalStorage();
+                    renderSidebarChallenges();
+                    
+                    if (currentChallengeId) {
+                        const challenge = challenges.find(c => c.id === currentChallengeId);
+                        if (challenge) {
+                            document.getElementById('currentChallengeName').textContent = challenge.name;
+                            challengeIcon.className = `fas ${challenge.icon}`;
+                            renderChallenge(challenge);
+                        }
+                    }
+                    
+                    showToast(translations[appLanguage]['data-imported']);
+                } catch (error) {
+                    console.error('Error importing data:', error);
+                    showToast('Error importing data. Please check the file format.');
+                }
+            };
+            
+            reader.readAsText(file);
+            e.target.value = ''; // Reset the input
+        }
+
+        // Clear all data
+        function clearAllData() {
+            if (confirm(translations[appLanguage]['confirm-clear'])) {
+                challenges = [];
+                currentChallengeId = null;
+                saveToLocalStorage();
+                renderSidebarChallenges();
+                document.getElementById('challengeContent').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <div class="empty-text" data-i18n="no-challenge-selected">No challenge selected. Create a new challenge or select an existing one.</div>
+                    </div>
+                `;
+                document.getElementById('currentChallengeName').textContent = translations[appLanguage]['select-challenge'];
+                challengeIcon.className = 'fas fa-flag-checkered';
+                streakInfo.style.display = 'none';
+                showToast(translations[appLanguage]['data-cleared']);
+            }
+        }
+
+        // Apply language
+        function applyLanguage() {
+            document.querySelectorAll('[data-i18n]').forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                if (translations[appLanguage][key]) {
+                    element.textContent = translations[appLanguage][key];
+                }
+            });
+            // Update placeholders
+            if (durationDaysInput && translations[appLanguage]['number-of-days']) {
+                durationDaysInput.placeholder = translations[appLanguage]['number-of-days'];
+            }
+            // Update page title to app title key
+            if (translations[appLanguage]['app-title']) {
+                document.title = translations[appLanguage]['app-title'];
+            }
+
+            // Update date inputs and document language to reflect selected locale
+            const locale = getLanguageCode();
+            const baseLang = locale.split('-')[0];
+            if (startDateInput) startDateInput.setAttribute('lang', locale);
+            if (endDateInput) endDateInput.setAttribute('lang', locale);
+            // Set page language for native pickers and assistive tech
+            document.documentElement.setAttribute('lang', baseLang);
+        }
+
+        // Keep English first, others sorted alphabetically
+        function sortLanguageOptions() {
+            const container = document.querySelector('.language-options');
+            if (!container) return;
+            const options = Array.from(container.querySelectorAll('.language-option'));
+            if (!options.length) return;
+            const en = options.find(o => o.getAttribute('data-lang') === 'en');
+            const rest = options.filter(o => o !== en);
+            rest.sort((a, b) => a.textContent.trim().localeCompare(b.textContent.trim(), undefined, { sensitivity: 'base' }));
+            // Re-append moves existing nodes without losing listeners
+            if (en) container.appendChild(en);
+            rest.forEach(node => container.appendChild(node));
+        }
+
+        // Show toast notification
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Save to localStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('challengeTrackerData', JSON.stringify({
+                challenges,
+                currentChallengeId,
+                appLanguage
+            }));
+        }
+
+        // Load from localStorage
+        function loadFromLocalStorage() {
+            const savedData = localStorage.getItem('challengeTrackerData');
+            
+            if (savedData) {
+                try {
+                    const parsedData = JSON.parse(savedData);
+                    
+                    if (parsedData.challenges) {
+                        challenges = parsedData.challenges;
+                    }
+                    
+                    if (parsedData.currentChallengeId) {
+                        currentChallengeId = parsedData.currentChallengeId;
+                    }
+                    
+                    if (parsedData.appLanguage) {
+                        appLanguage = parsedData.appLanguage;
+                        document.querySelectorAll('.language-option').forEach(o => o.classList.remove('selected'));
+                        document.querySelector(`.language-option[data-lang="${appLanguage}"]`).classList.add('selected');
+                    }
+                } catch (error) {
+                    console.error('Error loading data from localStorage:', error);
+                }
+            }
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>
