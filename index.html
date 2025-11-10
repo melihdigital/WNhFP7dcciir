@@ -316,6 +316,25 @@
             overflow: hidden;
         }
 
+        .challenge-more-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: none;
+            border: none;
+            color: var(--dark);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px;
+            transition: var(--transition);
+            z-index: 2;
+        }
+
+        .challenge-more-btn:hover {
+            color: var(--primary);
+            transform: scale(1.1);
+        }
+
         .challenge-item::before {
             content: '';
             position: absolute;
@@ -916,6 +935,8 @@
         .status-option.excuse { color: var(--warning); }
         .status-option.failed { color: var(--danger); }
         .status-option.reset { color: var(--dark); }
+        .status-option.edit { color: var(--primary); }
+        .status-option.delete { color: var(--danger); }
         
         .empty-state {
             text-align: center;
@@ -1315,6 +1336,16 @@
         </div>
     </div>
 
+    <!-- Challenge More Menu Card -->
+    <div class="day-status-card" id="challengeMenuCard" style="display: none;">
+        <div class="status-option edit" data-action="edit">
+            <i class="fas fa-pen"></i> <span data-i18n="edit-challenge">Edit Challenge</span>
+        </div>
+        <div class="status-option delete" data-action="delete">
+            <i class="fas fa-trash"></i> <span data-i18n="delete-challenge">Delete Challenge</span>
+        </div>
+    </div>
+
     <!-- Hidden file input for import -->
     <input type="file" id="importFileInput" style="display: none;" accept=".json">
 
@@ -1331,6 +1362,40 @@
         </div>
     </div>
 
+    <!-- Confirm Delete Challenge Modal -->
+    <div class="modal" id="challengeDeleteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" data-i18n="delete-challenge">Delete Challenge</h2>
+                <button class="close-modal" id="closeChallengeDeleteModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="completion-message" data-i18n="confirm-delete-challenge">Are you sure you want to delete this challenge?</div>
+            <div class="form-buttons" style="margin-top:16px;">
+                <button class="btn btn-secondary" id="cancelChallengeDelete" data-i18n="cancel">Cancel</button>
+                <button class="btn btn-primary" id="confirmChallengeDelete" data-i18n="confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Clear Data Modal -->
+    <div class="modal" id="clearDataModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" data-i18n="clear-all">Clear All</h2>
+                <button class="close-modal" id="closeClearDataModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="completion-message" data-i18n="confirm-clear">Are you sure you want to clear all data? This action cannot be undone.</div>
+            <div class="form-buttons" style="margin-top:16px;">
+                <button class="btn btn-secondary" id="cancelClearData" data-i18n="cancel">Cancel</button>
+                <button class="btn btn-primary" id="confirmClearData" data-i18n="confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div class="toast" id="toast"></div>
 
@@ -1342,6 +1407,8 @@
         let currentDayIndex = null;
         let appLanguage = 'en';
         let durationType = 'days';
+        let editingChallengeId = null;
+        let menuChallengeId = null;
 
         // DOM Elements
         const menuBtn = document.getElementById('menuBtn');
@@ -1372,6 +1439,11 @@
         const challengeIcon = document.getElementById('challengeIcon');
         const completionModal = document.getElementById('completionModal');
         const closeCompletionModal = document.getElementById('closeCompletionModal');
+        const challengeMenuCard = document.getElementById('challengeMenuCard');
+        const challengeDeleteModal = document.getElementById('challengeDeleteModal');
+        const closeChallengeDeleteModal = document.getElementById('closeChallengeDeleteModal');
+        const cancelChallengeDelete = document.getElementById('cancelChallengeDelete');
+        const confirmChallengeDelete = document.getElementById('confirmChallengeDelete');
 
         // Translations
         const translations = {
@@ -1415,7 +1487,13 @@
                 'no-completed-challenges': 'No completed challenges',
                 'congrats': 'Congratulations!',
                 'day-streak': 'Day Streak',
-                'number-of-days': 'Number of days'
+                'number-of-days': 'Number of days',
+                'edit-challenge': 'Edit Challenge',
+                'delete-challenge': 'Delete Challenge',
+                'confirm-delete-challenge': 'Are you sure you want to delete this challenge?',
+                'confirm': 'Confirm',
+                'save': 'Save',
+                'challenge-deleted': 'Challenge deleted successfully!'
             },
             fr: {
                 'app-title': 'Challenge Tracker',
@@ -1629,6 +1707,61 @@
             }
         };
 
+        // Extend translations with challenge menu keys across languages
+        (function(){
+            const extra = {
+                en: {
+                    'edit-challenge': 'Edit Challenge',
+                    'delete-challenge': 'Delete Challenge',
+                    'confirm-delete-challenge': 'Are you sure you want to delete this challenge?',
+                    'confirm': 'Confirm',
+                    'save': 'Save',
+                    'challenge-deleted': 'Challenge deleted successfully!'
+                },
+                fr: {
+                    'edit-challenge': 'Modifier le défi',
+                    'delete-challenge': 'Supprimer le défi',
+                    'confirm-delete-challenge': 'Voulez-vous vraiment supprimer ce défi ?',
+                    'confirm': 'Confirmer',
+                    'save': 'Enregistrer',
+                    'challenge-deleted': 'Défi supprimé avec succès !'
+                },
+                de: {
+                    'edit-challenge': 'Herausforderung bearbeiten',
+                    'delete-challenge': 'Herausforderung löschen',
+                    'confirm-delete-challenge': 'Möchten Sie diese Herausforderung wirklich löschen?',
+                    'confirm': 'Bestätigen',
+                    'save': 'Speichern',
+                    'challenge-deleted': 'Herausforderung erfolgreich gelöscht!'
+                },
+                es: {
+                    'edit-challenge': 'Editar desafío',
+                    'delete-challenge': 'Eliminar desafío',
+                    'confirm-delete-challenge': '¿Seguro que deseas eliminar este desafío?',
+                    'confirm': 'Confirmar',
+                    'save': 'Guardar',
+                    'challenge-deleted': '¡Desafío eliminado con éxito!'
+                },
+                pt: {
+                    'edit-challenge': 'Editar desafio',
+                    'delete-challenge': 'Excluir desafio',
+                    'confirm-delete-challenge': 'Tem certeza de que deseja excluir este desafio?',
+                    'confirm': 'Confirmar',
+                    'save': 'Salvar',
+                    'challenge-deleted': 'Desafio excluído com sucesso!'
+                },
+                it: {
+                    'edit-challenge': 'Modifica sfida',
+                    'delete-challenge': 'Elimina sfida',
+                    'confirm-delete-challenge': 'Sei sicuro di voler eliminare questa sfida?',
+                    'confirm': 'Conferma',
+                    'save': 'Salva',
+                    'challenge-deleted': 'Sfida eliminata con successo!'
+                }
+            };
+            Object.keys(extra).forEach(k => { if (translations[k]) Object.assign(translations[k], extra[k]); });
+        })();
+
         // Initialize app
         function init() {
             loadFromLocalStorage();
@@ -1750,6 +1883,34 @@
                 });
             }
 
+            // Challenge menu actions
+            if (challengeMenuCard) {
+                challengeMenuCard.querySelectorAll('.status-option').forEach(opt => {
+                    opt.addEventListener('click', (e) => {
+                        const action = opt.getAttribute('data-action');
+                        const id = menuChallengeId;
+                        closeChallengeMenuCard();
+                        if (!id) return;
+                        if (action === 'edit') {
+                            const ch = challenges.find(c => c.id === id);
+                            if (ch) openEditChallenge(ch);
+                        } else if (action === 'delete') {
+                            openDeleteChallengeModal(id);
+                        }
+                    });
+                });
+            }
+
+            // Delete challenge modal controls
+            if (closeChallengeDeleteModal) closeChallengeDeleteModal.addEventListener('click', () => challengeDeleteModal.classList.remove('active'));
+            if (cancelChallengeDelete) cancelChallengeDelete.addEventListener('click', () => challengeDeleteModal.classList.remove('active'));
+            if (confirmChallengeDelete) confirmChallengeDelete.addEventListener('click', () => {
+                if (!menuChallengeId) { challengeDeleteModal.classList.remove('active'); return; }
+                const id = menuChallengeId;
+                challengeDeleteModal.classList.remove('active');
+                deleteChallengeById(id);
+            });
+
             // Language selection
             document.querySelectorAll('.language-option').forEach(option => {
                 option.addEventListener('click', () => {
@@ -1808,7 +1969,65 @@
                 if (!dayStatusCard.contains(e.target) && !e.target.closest('.day-box')) {
                     dayStatusCard.classList.remove('active');
                 }
+                if (challengeMenuCard && !challengeMenuCard.contains(e.target) && !e.target.closest('.challenge-more-btn')) {
+                    closeChallengeMenuCard();
+                }
             });
+        }
+
+        function openEditChallenge(challenge) {
+            editingChallengeId = challenge.id;
+            // Prefill fields
+            document.getElementById('challengeName').value = challenge.name || '';
+            // Icon
+            document.querySelectorAll('.icon-option').forEach(o => o.classList.remove('selected'));
+            const ico = document.querySelector(`.icon-option[data-icon="${challenge.icon}"]`);
+            if (ico) { ico.classList.add('selected'); selectedIcon = challenge.icon; } else { selectedIcon = 'fa-dumbbell'; }
+            // Dates
+            startDateInput.value = challenge.startDate || '';
+            // Use days mode for editing
+            durationType = 'days';
+            durationTypeBtns.forEach(b => { b.classList.toggle('active', b.getAttribute('data-type') === 'days'); });
+            durationOptions.style.display = 'flex';
+            endDateOptions.style.display = 'none';
+            if (durationDaysInput) { durationDaysInput.value = challenge.durationDays || 1; durationDaysInput.required = true; }
+            if (endDateInput) { endDateInput.value = ''; endDateInput.required = false; }
+
+            // Update modal texts
+            const title = document.querySelector('#addChallengeModal .modal-title');
+            if (title && translations[appLanguage]['edit-challenge']) title.textContent = translations[appLanguage]['edit-challenge'];
+            const submitBtn = document.querySelector('#challengeForm .btn.btn-primary');
+            if (submitBtn && translations[appLanguage]['save']) submitBtn.textContent = translations[appLanguage]['save'];
+
+            addChallengeModal.classList.add('active');
+        }
+
+        function openDeleteChallengeModal(id) {
+            menuChallengeId = id;
+            if (challengeDeleteModal) challengeDeleteModal.classList.add('active');
+        }
+
+        function deleteChallengeById(id) {
+            const idx = challenges.findIndex(c => c.id === id);
+            if (idx === -1) return;
+            challenges.splice(idx, 1);
+            if (currentChallengeId === id) {
+                currentChallengeId = null;
+                document.getElementById('challengeContent').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <div class="empty-text" data-i18n="no-challenge-selected">No challenge selected. Create a new challenge or select an existing one.</div>
+                    </div>
+                `;
+                document.getElementById('currentChallengeName').textContent = translations[appLanguage]['select-challenge'];
+                challengeIcon.className = 'fas fa-flag-checkered';
+                streakInfo.style.display = 'none';
+            }
+            saveToLocalStorage();
+            renderSidebarChallenges();
+            showToast(translations[appLanguage]['challenge-deleted'] || 'Challenge deleted');
         }
 
         // Create a new challenge
@@ -1826,30 +2045,60 @@
                 const diffTime = Math.abs(end - start);
                 durationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
             }
-
-            const newChallenge = {
-                id: Date.now().toString(),
-                name,
-                icon: selectedIcon,
-                startDate,
-                durationDays,
-                days: Array(durationDays).fill().map((_, i) => ({
-                    day: i + 1,
-                    status: 'pending',
-                    date: new Date(new Date(startDate).getTime() + i * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-                })),
-                completed: false
-            };
-
-            challenges.push(newChallenge);
-            saveToLocalStorage();
-            renderSidebarChallenges();
-            addChallengeModal.classList.remove('active');
-            resetChallengeForm();
-            showToast(translations[appLanguage]['challenge-created']);
-            
-            // Automatically select the new challenge
-            selectChallenge(newChallenge.id);
+            if (editingChallengeId) {
+                const idx = challenges.findIndex(c => c.id === editingChallengeId);
+                if (idx !== -1) {
+                    const old = challenges[idx];
+                    // Build a map of old statuses by date
+                    const oldStatusByDate = new Map();
+                    (old.days || []).forEach(d => oldStatusByDate.set(d.date, d.status));
+                    const days = Array(durationDays).fill().map((_, i) => {
+                        const date = new Date(new Date(startDate).getTime() + i * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+                        const status = oldStatusByDate.get(date) || 'pending';
+                        return { day: i + 1, status, date };
+                    });
+                    const updated = {
+                        ...old,
+                        name,
+                        icon: selectedIcon,
+                        startDate,
+                        durationDays,
+                        days,
+                        completed: days.every(d => d.status !== 'pending')
+                    };
+                    challenges[idx] = updated;
+                    saveToLocalStorage();
+                    renderSidebarChallenges();
+                    addChallengeModal.classList.remove('active');
+                    resetChallengeForm();
+                    showToast(translations[appLanguage]['challenge-updated']);
+                    selectChallenge(updated.id);
+                }
+            } else {
+                const newChallenge = {
+                    id: Date.now().toString(),
+                    name,
+                    icon: selectedIcon,
+                    startDate,
+                    durationDays,
+                    days: Array(durationDays).fill().map((_, i) => ({
+                        day: i + 1,
+                        status: 'pending',
+                        date: new Date(new Date(startDate).getTime() + i * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+                    })),
+                    completed: false
+                };
+    
+                challenges.push(newChallenge);
+                saveToLocalStorage();
+                renderSidebarChallenges();
+                addChallengeModal.classList.remove('active');
+                resetChallengeForm();
+                showToast(translations[appLanguage]['challenge-created']);
+                
+                // Automatically select the new challenge
+                selectChallenge(newChallenge.id);
+            }
         }
 
         // Select a challenge
@@ -2076,6 +2325,9 @@
 
                     return `
                         <div class="challenge-item" data-id="${challenge.id}">
+                            <button class="challenge-more-btn" data-id="${challenge.id}" title="⋮">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
                             <div class="challenge-progress">
                                 <div class="progress-circle" style="background: conic-gradient(${gradientStops.join(', ')})">
                                     ${overallProgress}%
@@ -2131,6 +2383,9 @@
 
                     return `
                         <div class="challenge-item" data-id="${challenge.id}">
+                            <button class="challenge-more-btn" data-id="${challenge.id}" title="⋮">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
                             <div class="challenge-progress">
                                 <div class="progress-circle" style="background: conic-gradient(${gradientStops.join(', ')})">
                                     ${overallProgress}%
@@ -2154,9 +2409,47 @@
                     selectChallenge(challengeId);
                 });
             });
+
+            // Add click events to more buttons
+            document.querySelectorAll('.challenge-more-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const challengeId = btn.getAttribute('data-id');
+                    openChallengeMenuCard(btn, challengeId);
+                });
+            });
             
             // Apply language to dynamically created elements
             applyLanguage();
+        }
+
+        function openChallengeMenuCard(triggerEl, challengeId) {
+            menuChallengeId = challengeId;
+            const rect = triggerEl.getBoundingClientRect();
+            const card = challengeMenuCard;
+            const cardWidth = 180;
+            const cardHeight = 120;
+
+            let top = rect.top + window.scrollY;
+            let left = rect.right + 10; // default open to right
+
+            if (left + cardWidth > window.innerWidth) {
+                left = rect.left - cardWidth - 10; // open to left
+            }
+            if (left < 0) left = 10;
+            if (top + cardHeight > window.innerHeight + window.scrollY) {
+                top = rect.top + window.scrollY - cardHeight - 10;
+            }
+            if (top < window.scrollY) top = window.scrollY + 10;
+
+            card.style.top = `${top}px`;
+            card.style.left = `${left}px`;
+            card.style.display = 'flex';
+        }
+
+        function closeChallengeMenuCard() {
+            if (challengeMenuCard) challengeMenuCard.style.display = 'none';
+            menuChallengeId = null;
         }
 
         // Reset challenge form
@@ -2177,6 +2470,12 @@
             // Restore required flags
             if (durationDaysInput) durationDaysInput.required = true;
             if (endDateInput) endDateInput.required = false;
+            // Reset editing state and modal texts
+            editingChallengeId = null;
+            const title = document.querySelector('#addChallengeModal .modal-title');
+            if (title) title.textContent = translations[appLanguage]['create-new-challenge'];
+            const submitBtn = document.querySelector('#challengeForm .btn.btn-primary');
+            if (submitBtn) submitBtn.textContent = translations[appLanguage]['create'];
         }
 
         // Export data
@@ -2242,7 +2541,21 @@
 
         // Clear all data
         function clearAllData() {
-            if (confirm(translations[appLanguage]['confirm-clear'])) {
+            // Open confirmation modal instead of browser confirm
+            const modal = document.getElementById('clearDataModal');
+            if (modal) modal.classList.add('active');
+        }
+
+        // Confirm clear data action
+        (function(){
+            const modal = document.getElementById('clearDataModal');
+            const btnClose = document.getElementById('closeClearDataModal');
+            const btnCancel = document.getElementById('cancelClearData');
+            const btnConfirm = document.getElementById('confirmClearData');
+            if (btnClose) btnClose.addEventListener('click', () => modal.classList.remove('active'));
+            if (btnCancel) btnCancel.addEventListener('click', () => modal.classList.remove('active'));
+            if (btnConfirm) btnConfirm.addEventListener('click', () => {
+                modal.classList.remove('active');
                 challenges = [];
                 currentChallengeId = null;
                 saveToLocalStorage();
@@ -2259,8 +2572,8 @@
                 challengeIcon.className = 'fas fa-flag-checkered';
                 streakInfo.style.display = 'none';
                 showToast(translations[appLanguage]['data-cleared']);
-            }
-        }
+            });
+        })();
 
         // Apply language
         function applyLanguage() {
@@ -2286,6 +2599,16 @@
             if (endDateInput) endDateInput.setAttribute('lang', locale);
             // Set page language for native pickers and assistive tech
             document.documentElement.setAttribute('lang', baseLang);
+
+            // Preserve current challenge name/icon if a challenge is selected
+            if (currentChallengeId) {
+                const ch = challenges.find(c => c.id === currentChallengeId);
+                if (ch) {
+                    const nameEl = document.getElementById('currentChallengeName');
+                    if (nameEl) nameEl.textContent = ch.name;
+                    if (challengeIcon) challengeIcon.className = `fas ${ch.icon}`;
+                }
+            }
         }
 
         // Keep English first, others sorted alphabetically
